@@ -16,7 +16,7 @@
 
 FROM duckdb/duckdb:1.5.6 AS duckdb
 
-FROM debian:trixie-20261104-slim
+FROM debian:trixie-20261218-slim
 
 COPY --from=duckdb /duckdb /usr/local/bin/duckdb
 

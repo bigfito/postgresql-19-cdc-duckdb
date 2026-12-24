@@ -19,9 +19,9 @@
 # pyspark/Dockerfile instala en la imagen de Spark. Si difirieran, PySpark
 # abortaría el job (validación 8).
 
-FROM apache/airflow:3.4.0-python3.12
+FROM apache/airflow:3.4.1-python3.12
 
-ARG SPARK_PROVIDER_VERSION=6.3.4
+ARG SPARK_PROVIDER_VERSION=6.3.5
 ARG PYSPARK_VERSION=4.1.4
 ARG ICEBERG_VERSION=1.12.0
 ARG SPARK_RUNTIME_FLAVOR=4.1_2.13

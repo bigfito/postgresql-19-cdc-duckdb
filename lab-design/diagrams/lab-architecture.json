@@ -77,7 +77,7 @@
       "id": "flinkcdc",
       "type": "messagebus",
       "label": "Flink CDC 3.7",
-      "sublabel": "Flink 2.2.1 · pgoutput",
+      "sublabel": "Flink 2.2.2 · pgoutput",
       "pos": [
         250,
         454
@@ -188,7 +188,7 @@
     {
       "id": "rustfs",
       "type": "cloud",
-      "label": "RustFS 1.0.6",
+      "label": "RustFS 1.0.7",
       "sublabel": "s3://warehouse",
       "pos": [
         820,

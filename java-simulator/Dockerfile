@@ -11,7 +11,7 @@
 # -----------------------------------------------------------------------------
 # Etapa 1: compilación, pruebas e instalación de las extensiones de DuckDB
 # -----------------------------------------------------------------------------
-FROM maven:3.10.0-eclipse-temurin-25 AS build
+FROM maven:3.10.3-eclipse-temurin-25 AS build
 
 WORKDIR /build
 

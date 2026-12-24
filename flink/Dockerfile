@@ -11,7 +11,7 @@
 #
 # Cada descarga se comprueba contra la suma que publica su origen.
 
-FROM flink:2.2.1-java21
+FROM flink:2.2.2-java21
 
 ARG FLINK_CDC_VERSION=3.7.0
 ARG FLINK_CDC_FLAVOR=2.2

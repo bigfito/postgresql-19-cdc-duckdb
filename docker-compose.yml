@@ -136,15 +136,12 @@ x-airflow-environment: &airflow-environment
   AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:?falta RUSTFS_SECRET_KEY en .env}
   AWS_REGION: ${AWS_REGION:-us-east-1}
 
-# Los DAG, la configuración y los plugins, en solo lectura; los logs, que es
-# lo único que Airflow escribe en el host; y, también en solo lectura, la
-# configuración de Spark, los jobs y los datos de referencia, en las mismas
-# rutas que en los contenedores de Spark: en modo cliente spark-submit lee el
-# job en la máquina que lo lanza.
+# Los DAG en solo lectura; los logs, que es lo único que Airflow escribe en el
+# host; y, también en solo lectura, la configuración de Spark, los jobs y los
+# datos de referencia, en las mismas rutas que en los contenedores de Spark: en
+# modo cliente spark-submit lee el job en la máquina que lo lanza.
 x-airflow-volumes: &airflow-volumes
   - ./airflow/dags:/opt/airflow/dags:ro
-  - ./airflow/config:/opt/airflow/config:ro
-  - ./airflow/plugins:/opt/airflow/plugins:ro
   - ./airflow/logs:/opt/airflow/logs
   - ./pyspark/conf:/opt/spark/conf:ro
   - ./pyspark/jobs:/opt/spark/jobs:ro
@@ -200,7 +197,7 @@ services:
   # PostgreSQL y metadata-db no aparecen: su imagen prepara sola su directorio.
   # Spark y el simulador no escriben en ningún directorio del host.
   volumes-init:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     user: "0:0"
     # La imagen de RustFS declara /data como volumen. Sin esta línea, cada
     # arranque de este job dejaría un volumen anónimo vacío que `docker compose
@@ -318,7 +315,7 @@ services:
   # Sus datos son la excepción a la regla de un directorio por servicio: van
   # en el volumen rustfs-data y no en un directorio (ver «Volúmenes», arriba).
   rustfs:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     environment:
       # Una sola clave para todos los clientes y para la consola (sección 45.3).
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?falta RUSTFS_ACCESS_KEY en .env}
@@ -348,7 +345,7 @@ services:
   # la imagen de RustFS, que trae curl con --aws-sigv4; no hace falta una imagen
   # de cliente S3. Es idempotente: si el bucket ya existe, no hace nada.
   rustfs-init:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     # Igual que en volumes-init: evita el volumen anónimo que la imagen crearía
     # en /data en cada arranque.
     tmpfs:
@@ -425,7 +422,7 @@ services:
   # idempotente: si un namespace ya existe, el catálogo responde 409 y cuenta
   # como éxito. El catálogo no pide credenciales.
   iceberg-init:
-    image: rustfs/rustfs:1.0.6
+    image: rustfs/rustfs:1.0.7
     # Igual que en volumes-init: evita el volumen anónimo que la imagen crearía
     # en /data en cada arranque.
     tmpfs:
@@ -460,7 +457,7 @@ services:
   # Corre como el usuario flink (9999:9999); por eso espera a volumes-init, que
   # le deja flink/data con ese dueño.
   flink-jobmanager:
-    image: elastiflix-flink:2.2.1-cdc3.7.0
+    image: elastiflix-flink:2.2.2-cdc3.7.0
     build: *flink-build
     command: jobmanager
     environment: *flink-environment
@@ -490,7 +487,7 @@ services:
   # Ejecuta el pipeline: lee el WAL de PostgreSQL y escribe Bronze en Iceberg.
   # Si cae, el job se recupera solo desde su último checkpoint.
   flink-taskmanager:
-    image: elastiflix-flink:2.2.1-cdc3.7.0
+    image: elastiflix-flink:2.2.2-cdc3.7.0
     build: *flink-build
     command: taskmanager
     environment: *flink-environment
@@ -518,7 +515,7 @@ services:
   # Espera a todo lo que el pipeline necesita: el clúster de Flink, PostgreSQL
   # con su publicación y el catálogo con sus namespaces.
   flink-cdc-submit:
-    image: elastiflix-flink:2.2.1-cdc3.7.0
+    image: elastiflix-flink:2.2.2-cdc3.7.0
     build: *flink-build
     command: ["bash", "/opt/flink/jobs/submit-pipeline.sh"]
     environment:
@@ -698,7 +695,7 @@ services:
   # termine. Corre como el usuario airflow (50000:0) de la imagen;
   # volumes-init le deja preparado airflow/logs.
   airflow-init:
-    image: elastiflix-airflow:3.4.0-spark4.1.4
+    image: elastiflix-airflow:3.4.1-spark4.1.4
     build: *airflow-build
     command:
       - bash
@@ -732,7 +729,7 @@ services:
   # API de ejecución, por la que cada tarea reporta su estado. Pide usuario y
   # contraseña: el administrador lo crea airflow-init.
   airflow-apiserver:
-    image: elastiflix-airflow:3.4.0-spark4.1.4
+    image: elastiflix-airflow:3.4.1-spark4.1.4
     build: *airflow-build
     command: ["api-server"]
     environment:
@@ -762,7 +759,7 @@ services:
   # conectan de vuelta a él por el nombre del servicio.
   # No espera a Spark: solo las corridas del DAG lo necesitan.
   airflow-scheduler:
-    image: elastiflix-airflow:3.4.0-spark4.1.4
+    image: elastiflix-airflow:3.4.1-spark4.1.4
     build: *airflow-build
     command: ["scheduler"]
     environment:
@@ -789,7 +786,7 @@ services:
   # metadatos. En Airflow 3 es un servicio aparte del scheduler: sin él, ni
   # el scheduler ni la interfaz ven ningún DAG.
   airflow-dag-processor:
-    image: elastiflix-airflow:3.4.0-spark4.1.4
+    image: elastiflix-airflow:3.4.1-spark4.1.4
     build: *airflow-build
     command: ["dag-processor"]
     environment:

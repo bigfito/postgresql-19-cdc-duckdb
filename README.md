@@ -64,19 +64,19 @@ El recorrido de un cambio, paso a paso, del CSV hasta Superset, está en el [dia
 |---|---:|---|---|
 | PostgreSQL | **19.0** | Base operacional y logical replication | Hacer de sistema transaccional real: es el origen cuyos cambios se capturan desde el WAL |
 | Java | **25** | Event Simulator | Mostrar una aplicación que genera transacciones de verdad, en lugar de una carga por lotes |
-| Apache Flink | **2.2.1** | Runtime de streaming | Mantener un job de streaming siempre encendido, con checkpoints y recuperación ante fallos |
+| Apache Flink | **2.2.2** | Runtime de streaming | Mantener un job de streaming siempre encendido, con checkpoints y recuperación ante fallos |
 | Apache Flink CDC | **3.7.0** | PostgreSQL CDC → Iceberg | Capturar cada INSERT, UPDATE y DELETE sin escribir código: el pipeline es un archivo YAML |
 | Apache Iceberg | **1.10.2** en Flink · **1.12.0** en Spark | Formato de tablas del lakehouse | Guardar las tres capas como tablas transaccionales, con upsert, `MERGE` y snapshots |
 | Apache Spark / PySpark | **4.1.4** | Bronze → Silver → Gold | Transformar por lotes: construir el modelo dimensional con historial y los productos Gold |
 | Python | **3.12** | Intérprete común de Airflow, Spark y Superset | Evitar que PySpark falle porque el driver y los ejecutores usan versiones distintas |
-| Apache Airflow | **3.4.0** | Orquestación de los jobs PySpark | Encadenar, validar y reintentar los jobs por lotes, y dejar visible cada corrida |
+| Apache Airflow | **3.4.1** | Orquestación de los jobs PySpark | Encadenar, validar y reintentar los jobs por lotes, y dejar visible cada corrida |
 | DuckDB | **1.5.6** | SQL/query engine embebido | Consultar Gold con SQL sin levantar un motor de consultas aparte |
 | Apache Superset | **6.1.0** | BI y dashboards | Presentar el resultado final: los gráficos y dashboards que cada quien construye sobre Gold |
-| RustFS | **1.0.6** | Object storage S3-compatible | Sustituir a un servicio S3 de nube, para que todo corra en la máquina local |
+| RustFS | **1.0.7** | Object storage S3-compatible | Sustituir a un servicio S3 de nube, para que todo corra en la máquina local |
 | Iceberg REST Catalog | **1.10.1** | Catálogo compartido | Dar a Flink, Spark y DuckDB un único registro de tablas |
 | Docker Compose | **v2 o posterior** | Runtime del laboratorio | Levantar todo el laboratorio con un solo comando reproducible |
 
-> ℹ️ Cada componente usa la versión estable más reciente que el resto del stack admite, y toda imagen base está publicada en Docker Hub. Cuatro quedan por debajo de la última publicada por compatibilidad entre librerías: Flink 2.2.1 (Flink CDC 3.7 no soporta Flink 2.3), Spark 4.1.4 (Iceberg no publica runtime para Spark 4.2 ni 4.3), Iceberg 1.10.2 en Flink (línea contra la que se compila Flink CDC 3.7.0) y DuckDB 1.5.6 (Superset 6.1.0 exige `duckdb<2`). Otros tres siguen su propio criterio: el catálogo REST 1.10.1 (no hay imagen versionada más nueva), Java 25 (la LTS vigente) y Python 3.12 (la versión más alta común a Airflow y Superset). El razonamiento completo y la tabla de imágenes están en la [sección 3 del diseño](lab-design/LAB-DESIGN.md#3--software-stack).
+> ℹ️ Cada componente usa la versión estable más reciente que el resto del stack admite, y toda imagen base está publicada en Docker Hub. Cuatro quedan por debajo de la última publicada por compatibilidad entre librerías: Flink 2.2.2 (Flink CDC 3.7 no soporta Flink 2.3), Spark 4.1.4 (Iceberg no publica runtime para Spark 4.2 ni 4.3), Iceberg 1.10.2 en Flink (línea contra la que se compila Flink CDC 3.7.0) y DuckDB 1.5.6 (Superset 6.1.0 exige `duckdb<2`). Otros tres siguen su propio criterio: el catálogo REST 1.10.1 (no hay imagen versionada más nueva), Java 25 (la LTS vigente) y Python 3.12 (la versión más alta común a Airflow y Superset). El razonamiento completo y la tabla de imágenes están en la [sección 3 del diseño](lab-design/LAB-DESIGN.md#3--software-stack).
 
 ## 5. 🥉🥈🥇 Capas de datos
 

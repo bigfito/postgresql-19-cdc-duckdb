@@ -25,6 +25,7 @@ java-simulator/target/
 __pycache__/
 *.py[cod]
 .venv/
+.ruff_cache/
 
 # Editores y sistema operativo.
 .idea/

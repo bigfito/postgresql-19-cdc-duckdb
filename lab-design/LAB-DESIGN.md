@@ -14,7 +14,7 @@ Todo el entorno deberá levantarse desde un único `docker-compose.yml`.
 
 > 📝 **Revisión 6 (2026-11-22):** dataset definitivo, validaciones 10 a 12, reconstrucción de Bronze, medición de memoria con todo el stack y decisiones 26 a 65; los diagramas y bocetos que estaban dibujados en texto pasan a Archify. El detalle está en el registro de cambios de [DECISIONS-AND-VALIDATIONS.md](DECISIONS-AND-VALIDATIONS.md).
 >
-> 🛠️ **Revisión 7 (2026-11-23), implementación:** decisiones 66 a 73. El laboratorio está construido y comprobado de extremo a extremo (fases F2 a F11 del [plan](../planning/PLAN.md)). Donde la implementación concretó o corrigió el diseño, la sección correspondiente lo dice, casi siempre en un apartado «Cómo está implementado». El documento conserva el futuro con el que se escribió: «deberá» y «será» describen lo que el laboratorio ya hace.
+> 🛠️ **Revisión 7 (2026-11-23; actualizada el 2026-12-24):** decisiones 66 a 75, parches del stack y limpieza de estructura. El laboratorio está construido y comprobado de extremo a extremo (fases F2 a F11 del [plan](../planning/PLAN.md)). Donde la implementación concretó o corrigió el diseño, la sección correspondiente lo dice, casi siempre en un apartado «Cómo está implementado». El documento conserva el futuro con el que se escribió: «deberá» y «será» describen lo que el laboratorio ya hace.
 
 > 🎨 **Leyenda visual:** 🥉 Bronze = réplica operacional; 🥈 Silver = modelo dimensional histórico; 🥇 Gold = serving analítico; 🟪 infraestructura compartida; 🟥 consumo BI.
 
@@ -58,23 +58,23 @@ Las versiones base recomendadas se fijan para que el laboratorio sea reproducibl
 |---|---:|---|---|---|
 | PostgreSQL | **19.0** | `postgres:19.0` | Base operacional con logical replication; la misma imagen sirve a `metadata-db` | Hacer de sistema transaccional real: es el origen cuyos cambios se capturan desde el WAL |
 | Java | **25** (LTS) | `eclipse-temurin:25.0.5.1_2-jre` | Event Simulator | Mostrar una aplicación que genera transacciones de verdad, en lugar de una carga por lotes |
-| Apache Maven | **3.10.0** | `maven:3.10.0-eclipse-temurin-25` | Etapa de build del simulador | Compilar el simulador dentro de Docker, sin exigir un JDK en la máquina de quien revisa |
-| PostgreSQL JDBC | **42.7.14** | `org.postgresql:postgresql` | Driver del simulador | Conectar el simulador con PostgreSQL y controlar cada transacción |
+| Apache Maven | **3.10.3** | `maven:3.10.3-eclipse-temurin-25` | Etapa de build del simulador | Compilar el simulador dentro de Docker, sin exigir un JDK en la máquina de quien revisa |
+| PostgreSQL JDBC | **42.7.15** | `org.postgresql:postgresql` | Driver del simulador | Conectar el simulador con PostgreSQL y controlar cada transacción |
 | Apache Commons CSV | **1.14.1** | `org.apache.commons:commons-csv` | Lectura de los CSV en el simulador | Leer sin errores celdas con comas, comillas y saltos de línea |
 | Lanterna | **3.1.5** | `com.googlecode.lanterna:lanterna` | Interfaz de consola del simulador | Dar al simulador una pantalla desde la que observar, controlar y dirigir la simulación |
 | DuckDB JDBC | **1.5.6.0** | `org.duckdb:duckdb_jdbc` | Seguimiento aguas abajo desde el simulador | Comprobar desde el simulador si cada cambio ya llegó a Bronze |
-| Apache Flink | **2.2.1** | `flink:2.2.1-java21` | Runtime de streaming | Mantener un job de streaming siempre encendido, con checkpoints y recuperación ante fallos |
+| Apache Flink | **2.2.2** | `flink:2.2.2-java21` | Runtime de streaming | Mantener un job de streaming siempre encendido, con checkpoints y recuperación ante fallos |
 | Apache Flink CDC | **3.7.0** | conectores `postgres` e `iceberg`, versión `3.7.0-2.2` | PostgreSQL CDC → Iceberg | Capturar cada INSERT, UPDATE y DELETE sin escribir código: el pipeline es un archivo YAML |
 | Apache Iceberg en Flink | **1.10.2** | `iceberg-flink-runtime-2.0`, `iceberg-aws-bundle` | Sink Iceberg del pipeline CDC | Escribir Bronze como tabla transaccional, con upsert por clave primaria |
 | Apache Spark / PySpark | **4.1.4** | `apache/spark:4.1.4-scala2.13-java21-python3-ubuntu` | Bronze → Silver → Gold | Transformar por lotes: construir el modelo dimensional con historial y los productos Gold |
 | Apache Iceberg en Spark | **1.12.0** | `iceberg-spark-runtime-4.1_2.13`, `iceberg-aws-bundle` | Lectura y escritura de Silver y Gold | Aportar `MERGE`, snapshots y mantenimiento de tablas sobre object storage |
 | Python | **3.12** | variantes `-python3.12` y `-py312` de las imágenes; se instala en la de Spark | Intérprete común de Airflow, Spark y Superset | Evitar que PySpark falle porque el driver y los ejecutores usan versiones distintas |
-| Apache Airflow | **3.4.0** | `apache/airflow:3.4.0-python3.12` | Orquestación | Encadenar, validar y reintentar los jobs por lotes, y dejar visible cada corrida |
-| Proveedor Spark de Airflow | **6.3.4** | `apache-airflow-providers-apache-spark` | `SparkSubmitOperator` | Lanzar `spark-submit` desde una tarea del DAG |
+| Apache Airflow | **3.4.1** | `apache/airflow:3.4.1-python3.12` | Orquestación | Encadenar, validar y reintentar los jobs por lotes, y dejar visible cada corrida |
+| Proveedor Spark de Airflow | **6.3.5** | `apache-airflow-providers-apache-spark` | `SparkSubmitOperator` | Lanzar `spark-submit` desde una tarea del DAG |
 | DuckDB | **1.5.6** | paquete Python `duckdb`; `duckdb/duckdb:1.5.6` para la línea de comandos | SQL/query engine embebido | Consultar Gold con SQL sin levantar un motor de consultas aparte |
 | duckdb-engine | **0.17.0** | paquete Python `duckdb-engine` | Dialecto SQLAlchemy para Superset | Hacer que Superset trate a DuckDB como una base de datos más |
 | Apache Superset | **6.1.0** | `apache/superset:6.1.0-py312` | BI y dashboards | Presentar el resultado final: los gráficos y dashboards que cada quien construye sobre Gold |
-| RustFS | **1.0.6** | `rustfs/rustfs:1.0.6` | Object storage S3-compatible | Sustituir a un servicio S3 de nube, para que todo corra en la máquina local |
+| RustFS | **1.0.7** | `rustfs/rustfs:1.0.7` | Object storage S3-compatible | Sustituir a un servicio S3 de nube, para que todo corra en la máquina local |
 | Iceberg REST Catalog | **1.10.1** | `apache/iceberg-rest-fixture:1.10.1` | Catálogo compartido | Dar a Flink, Spark y DuckDB un único registro de tablas |
 | Docker Compose | **v2 o posterior** | — | Runtime del laboratorio | Levantar todo el laboratorio con un solo comando reproducible |
 
@@ -92,21 +92,21 @@ Las versiones base recomendadas se fijan para que el laboratorio sea reproducibl
 
 ### 3.2 Imágenes en Docker Hub
 
-Todas las imágenes base del laboratorio están publicadas en Docker Hub para `linux/amd64` y `linux/arm64`. Comprobado el 2026-11-22 con `docker manifest inspect` y la API de etiquetas de Docker Hub; la de Debian, que se añadió en la fase F10, el 2026-11-23.
+Todas las imágenes base del laboratorio están publicadas en Docker Hub para `linux/amd64` y `linux/arm64`. Comprobado inicialmente el 2026-11-22 y 2026-11-23, y revisado de nuevo el 2026-12-24 al aplicar los parches de la API de etiquetas de Docker Hub.
 
 | Servicio del Compose | Imagen base | Última actualización de la etiqueta |
 |---|---|---|
-| `postgresql`, `metadata-db` | `postgres:19.0` | 2026-11-20 |
-| `java-simulator` (build) | `maven:3.10.0-eclipse-temurin-25` | 2026-11-21 |
-| `java-simulator` (runtime) | `eclipse-temurin:25.0.5.1_2-jre` | 2026-11-20 |
-| `flink-jobmanager`, `flink-taskmanager`, `flink-cdc-submit` | `flink:2.2.1-java21` | 2026-11-20 |
+| `postgresql`, `metadata-db` | `postgres:19.0` | 2026-12-22 |
+| `java-simulator` (build) | `maven:3.10.3-eclipse-temurin-25` | 2026-12-17 |
+| `java-simulator` (runtime) | `eclipse-temurin:25.0.5.1_2-jre` | 2026-12-11 |
+| `flink-jobmanager`, `flink-taskmanager`, `flink-cdc-submit` | `flink:2.2.2-java21` | 2026-12-16 |
 | `spark-master`, `spark-worker` | `apache/spark:4.1.4-scala2.13-java21-python3-ubuntu` | 2026-10-28 |
-| `airflow-*` | `apache/airflow:3.4.0-python3.12` | 2026-11-06 |
+| `airflow-*` | `apache/airflow:3.4.1-python3.12` | 2026-12-11 |
 | `superset`, `superset-init` | `apache/superset:6.1.0-py312` | 2026-09-21 |
-| `rustfs` | `rustfs/rustfs:1.0.6` | 2026-11-15 |
+| `rustfs` | `rustfs/rustfs:1.0.7` | 2026-11-26 |
 | `iceberg-rest` | `apache/iceberg-rest-fixture:1.10.1` | 2025-12-22 |
 | `duckdb` (perfil `tools`), de donde se copia el binario | `duckdb/duckdb:1.5.6` | 2026-09-29 |
-| `duckdb` (perfil `tools`), imagen final | `debian:trixie-20261104-slim` | 2026-11-05 |
+| `duckdb` (perfil `tools`), imagen final | `debian:trixie-20261218-slim` | 2026-12-20 |
 
 Los componentes que son librerías no tienen imagen propia: se instalan durante el build de la imagen que los aloja.
 
@@ -115,10 +115,10 @@ Los componentes que son librerías no tienen imagen propia: se instalan durante 
 | Flink CDC 3.7.0 (distribución y conectores `3.7.0-2.2`) | Imagen de Flink | Descargas de Apache y Maven Central |
 | Iceberg 1.10.2 (`iceberg-flink-runtime-2.0`, `iceberg-aws-bundle`) | Imagen de Flink | Maven Central |
 | Iceberg 1.12.0 (`iceberg-spark-runtime-4.1_2.13`, `iceberg-aws-bundle`) | Imágenes de Spark y Airflow | Maven Central |
-| JDBC 42.7.14, Commons CSV 1.14.1, Lanterna 3.1.5 y DuckDB JDBC 1.5.6.0 | JAR del simulador | Maven Central |
+| JDBC 42.7.15, Commons CSV 1.14.1, Lanterna 3.1.5 y DuckDB JDBC 1.5.6.0 | JAR del simulador | Maven Central |
 | JUnit 6.1.3 | Etapa de build del simulador, para sus pruebas; no va en el JAR | Maven Central |
 | Extensiones `httpfs`, `iceberg` y `avro` de DuckDB | Imágenes del simulador y del contenedor `duckdb` | Repositorio de extensiones de DuckDB |
-| PySpark 4.1.4, `pyspark-client` 4.1.4 y proveedor Spark 6.3.4 | Imagen de Airflow | PyPI |
+| PySpark 4.1.4, `pyspark-client` 4.1.4 y proveedor Spark 6.3.5 | Imagen de Airflow | PyPI |
 | Java 21 (`openjdk-21-jre-headless`) | Imagen de Airflow | Repositorio de paquetes de Debian |
 | Python 3.12, instalado con `uv` | Imagen de Spark | PyPI (`uv`) y builds de CPython que descarga `uv` desde GitHub |
 | DuckDB 1.5.6, `duckdb-engine` 0.17.0, `psycopg2-binary` y extensiones `httpfs`, `iceberg` y `avro` | Imagen de Superset | PyPI y repositorio de extensiones de DuckDB |
@@ -245,7 +245,6 @@ postgresql-19-cdc-duckdb/
 |   `-- data/
 |
 |-- iceberg/
-|   |-- config/
 |   `-- data/
 |
 |-- pyspark/
@@ -263,9 +262,7 @@ postgresql-19-cdc-duckdb/
 |-- airflow/
 |   |-- Dockerfile
 |   |-- dags/
-|   |-- logs/
-|   |-- config/
-|   `-- plugins/
+|   `-- logs/
 |
 |-- duckdb/
 |   |-- Dockerfile
@@ -301,7 +298,7 @@ Notas sobre la estructura:
 - `pyspark/conf/` contiene `spark-defaults.conf`, con el catálogo Iceberg, la memoria de cada job y cuatro particiones de shuffle (`spark.sql.shuffle.partitions 4`), y `log4j2.properties`, el perfil de registro por defecto de Spark con un aviso silenciado (sección 19). `pyspark/conf/`, `pyspark/jobs/` y `pyspark/reference/` se montan en solo lectura en `spark-master` y `spark-worker`; la imagen no copia ninguno.
 - `pyspark/jobs/` contiene los dos jobs de transformación, el de mantenimiento (sección 38) y un job corto por cada tarea `validate_*` del DAG (sección 18).
 - No hay directorio de pruebas para los jobs: sus comprobaciones son las tareas `validate_*` de cada corrida del DAG (decisión 73).
-- `airflow/config/` y `airflow/plugins/` siguen la estructura de la imagen oficial de Airflow y quedan vacíos: la configuración va por variables de entorno y no hay plugins. `iceberg/config/` también está vacío y hoy no tiene uso.
+- No hay `airflow/config/`, `airflow/plugins/` ni `iceberg/config/`: la configuración de ambos servicios va por variables de entorno y el laboratorio no usa plugins.
 - `postgresql/scripts/` contiene `load_dev_data.sql`, que carga los 20 CSV para desarrollar sin esperar al simulador. Se ejecuta a mano y no forma parte del arranque (sección 39).
 - `superset/config/` contiene `superset_config.py`, con el hook de conexión de DuckDB (sección 35). No guarda dashboards: los crea quien usa el laboratorio.
 - `duckdb/init/` contiene el SQL de inicialización de DuckDB en dos archivos, `attach_lakehouse.sql` y `gold_views.sql` (sección 34). Se monta en solo lectura en Superset, en el contenedor de línea de comandos y en el simulador, que solo usa el primero. DuckDB no guarda datos propios, por eso no hay `duckdb/data/`.
@@ -608,7 +605,7 @@ Flink verá cambios físicos de múltiples tablas originados por las transaccion
 | Interfaz de consola | Lanterna 3.1.5 | Librería Java pura para interfaces de texto a pantalla completa, sin código nativo |
 | Seguimiento aguas abajo | DuckDB JDBC 1.5.6.0, con las extensiones `httpfs`, `iceberg` y `avro` instaladas en el build | Misma versión y mismo SQL de inicialización que Superset; evita añadir un cliente de Iceberg propio |
 | Lectura de CSV | Apache Commons CSV 1.14.1 | Respeta comillas y saltos de línea dentro de celdas |
-| Acceso a PostgreSQL | JDBC 42.7.14 | Transacciones explícitas |
+| Acceso a PostgreSQL | JDBC 42.7.15 | Transacciones explícitas |
 | Pruebas unitarias | JUnit 6.1.3 (`junit-jupiter`), solo en la etapa de build | No va en el JAR: su ámbito en Maven es `test` |
 
 En el Compose, el servicio `java-simulator` declara `tty: true` y `stdin_open: true` para que la interfaz pueda abrirse con `docker compose attach java-simulator`. Cómo se usa, comprobado en la validación 10:
@@ -1184,7 +1181,7 @@ Los demás servicios no manipularán directamente ese volumen. Accederán median
 
 Detalles de operación:
 
-- Imagen `rustfs/rustfs:1.0.6`; API S3 en el puerto 9000 y consola en el 9001. La consola se abre en `/rustfs/console/`; la raíz del 9001 responde 403.
+- Imagen `rustfs/rustfs:1.0.7`; API S3 en el puerto 9000 y consola en el 9001. La consola se abre en `/rustfs/console/`; la raíz del 9001 responde 403.
 - El contenedor corre como `10001:10001`; su volumen de datos debe ser escribible por ese usuario, y `volumes-init` se lo deja así.
 - Credenciales por las variables `RUSTFS_ACCESS_KEY` y `RUSTFS_SECRET_KEY`; healthcheck contra `/health/ready`, que no pide credenciales.
 - Logs por la salida estándar, con `RUSTFS_OBS_LOG_STDOUT_ENABLED=true`, como en el quickstart de Iceberg; así se ven con `docker compose logs rustfs`.
@@ -1309,10 +1306,10 @@ Airflow no gobernará cada evento CDC.
 
 ### Despliegue de Airflow
 
-- Imagen propia basada en `apache/airflow:3.4.0-python3.12`, con Java 21, PySpark 4.1.4 y `apache-airflow-providers-apache-spark` 6.3.4. La versión de PySpark del cliente debe coincidir con la del clúster Spark.
-- El proveedor 6.3.4 depende de `pyspark-client>=4.0.0` sin tope superior, así que por sí solo instalaría la 4.3.0. Se fijan `pyspark==4.1.4` y `pyspark-client==4.1.4` en el mismo `pip install`.
+- Imagen propia basada en `apache/airflow:3.4.1-python3.12`, con Java 21, PySpark 4.1.4 y `apache-airflow-providers-apache-spark` 6.3.5. La versión de PySpark del cliente debe coincidir con la del clúster Spark.
+- El proveedor 6.3.5 depende de `pyspark-client>=4.0.0` sin tope superior, así que por sí solo instalaría la 4.3.0. Se fijan `pyspark==4.1.4` y `pyspark-client==4.1.4` en el mismo `pip install`.
 - **Misma versión menor de Python en Airflow y en Spark.** `SparkSubmitOperator` lanza `spark-submit` en modo cliente contra el clúster standalone, que no admite modo clúster para aplicaciones Python. El driver corre entonces dentro del contenedor de Airflow y los ejecutores dentro de `spark-worker`; si sus versiones menores de Python difieren, PySpark aborta el job. La imagen base de Spark trae Python 3.10 (Ubuntu 22.04) y Airflow no publica imagen con 3.10, por lo que `pyspark/Dockerfile` instala Python 3.12 y fija `PYSPARK_PYTHON` a ese intérprete. La validación 8 del documento de decisiones y validaciones reprodujo el fallo y comprobó la solución.
-- **Cómo se instala Python 3.12 en la imagen de Spark.** Con `uv`: `pip3 install uv`, `uv python install 3.12` con `UV_PYTHON_INSTALL_DIR=/opt/python` y un enlace `/usr/local/bin/python3.12`. La imagen fija `uv` 0.13.9, comprobando el SHA-256 de su wheel con `pip --require-hashes`, y Python 3.12.16; al terminar retira `uv`, que en ejecución no hace falta. No toca el Python 3.10 del sistema ni añade repositorios de paquetes. La imagen declara `PYSPARK_PYTHON=python3.12`, y la de Airflow también: el driver comunica a los ejecutores el nombre del intérprete y cada lado lo resuelve en su `PATH`.
+- **Cómo se instala Python 3.12 en la imagen de Spark.** Con `uv`: `pip3 install uv`, `uv python install 3.12` con `UV_PYTHON_INSTALL_DIR=/opt/python` y un enlace `/usr/local/bin/python3.12`. La imagen fija `uv` 0.13.17, comprobando el SHA-256 de su wheel con `pip --require-hashes`, y Python 3.12.16; al terminar retira `uv`, que en ejecución no hace falta. No toca el Python 3.10 del sistema ni añade repositorios de paquetes. La imagen declara `PYSPARK_PYTHON=python3.12`, y la de Airflow también: el driver comunica a los ejecutores el nombre del intérprete y cada lado lo resuelve en su `PATH`.
 - **Solo fallan los jobs que ejecutan Python en los ejecutores.** Un job que use únicamente la API de DataFrame corre aunque las versiones no coincidan; una UDF de Python o una operación sobre RDD aborta con `PYTHON_VERSION_MISMATCH`. No conviene apoyarse en esa diferencia: basta una UDF para romper un job que antes funcionaba.
 - **Lo que necesita la imagen de Airflow para ser driver.** Java 21 (`openjdk-21-jre-headless`, con `JAVA_HOME`), los JAR `iceberg-spark-runtime-4.1_2.13` e `iceberg-aws-bundle` 1.12.0 dentro del directorio `jars` del paquete `pyspark`, y `SPARK_CONF_DIR` apuntando a la misma configuración de catálogo que usa Spark (`pyspark/conf/`, documento de decisiones y validaciones). El comando `spark-submit` lo aporta el propio paquete `pyspark`.
 - **Los jobs se montan también en Airflow.** En modo cliente `spark-submit` lee el archivo de la aplicación en la máquina que lo lanza, así que `pyspark/jobs/` y `pyspark/conf/` se montan en los contenedores de Airflow además de en los de Spark. También `pyspark/reference/`: `bronze_to_silver.py` lee los seis CSV en el driver, y por defecto los busca en `reference/`, junto a `jobs/` (se cambia con `--reference-dir`).
@@ -1329,7 +1326,7 @@ Airflow no gobernará cada evento CDC.
 
 Comprobado en la fase F9.
 
-- **Imagen.** `airflow/Dockerfile` parte de `apache/airflow:3.4.0-python3.12` y añade Java 21, `pyspark` y `pyspark-client` 4.1.4, el proveedor de Spark 6.3.4 y los dos JAR de Iceberg 1.12.0, con su SHA-1 comprobado. Pesa 4.77 GB; la base, 3.25 GB. Monta `pyspark/conf`, `pyspark/jobs` y `pyspark/reference` en las mismas rutas que la imagen de Spark, bajo `/opt/spark`.
+- **Imagen.** `airflow/Dockerfile` parte de `apache/airflow:3.4.1-python3.12` y añade Java 21, `pyspark` y `pyspark-client` 4.1.4, el proveedor de Spark 6.3.5 y los dos JAR de Iceberg 1.12.0, con su SHA-1 comprobado. Pesa 4.92 GB. Monta `pyspark/conf`, `pyspark/jobs` y `pyspark/reference` en las mismas rutas que la imagen de Spark, bajo `/opt/spark`.
 - **Servicios.** `airflow-init` migra la base y crea el administrador, y es idempotente; `airflow-apiserver`, `airflow-scheduler` y `airflow-dag-processor` esperan a que termine. Los tres quedan sanos en unos 16 s. El de la API se comprueba con `/api/v2/monitor/health`, que no pide credenciales; los otros dos, con `airflow jobs check`. El laboratorio no despliega el servicio `triggerer`, porque el DAG no usa tareas diferibles; por eso `/api/v2/monitor/health` lo muestra como `unhealthy`, y es lo esperado.
 - **DAG.** `airflow/dags/elastiflix_medallion.py`. Cada tarea de Spark es un `SparkSubmitOperator` que lanza el job del mismo nombre que la tarea, con `spark.driver.host=airflow-scheduler` y `spark.driver.bindAddress=0.0.0.0`. Las dos transformaciones llevan dos reintentos, con un minuto de espera; las validaciones y el mantenimiento, ninguno.
 - **Timestamp de la corrida.** Las dos transformaciones reciben `--run-ts {{ dag_run.run_after.isoformat() }}`. Las filas nuevas de Silver y todas las de Gold llevan exactamente ese instante.
@@ -2336,7 +2333,7 @@ Reglas:
 
 Comprobado en la fase F10.
 
-- **Imagen de la línea de comandos.** `duckdb/Dockerfile`. La imagen oficial `duckdb/duckdb:1.5.6` solo contiene el binario y no trae shell, así que el binario se copia a `debian:trixie-20261104-slim`. Corre como el usuario `duckdb` (10003:10003) y lleva las tres extensiones instaladas en `/opt/duckdb_extensions`. Pesa 316 MB.
+- **Imagen de la línea de comandos.** `duckdb/Dockerfile`. La imagen oficial `duckdb/duckdb:1.5.6` solo contiene el binario y no trae shell, así que el binario se copia a `debian:trixie-20261218-slim`. Corre como el usuario `duckdb` (10003:10003) y lleva las tres extensiones instaladas en `/opt/duckdb_extensions`. Pesa 316 MB.
 - **Arranque.** `duckdb/entrypoint.sh` quita los comentarios de `attach_lakehouse.sql`, sustituye los dos marcadores por las variables de entorno y abre DuckDB con ese SQL ya ejecutado. Si falta una variable o el montaje, termina con un mensaje que dice cuál. La clave no aparece en su salida.
 - **Uso.** `docker compose --profile tools run --rm duckdb` abre la consola; con `-c "SQL"` ejecuta una consulta y termina. Sin el perfil, el servicio no existe para `docker compose up`. Límite de memoria: 1 GB.
 - **Lectura de Gold.** DuckDB lee los siete productos con las mismas filas que el snapshot vigente del catálogo: 6,899, 19, 1,039, 4,067, 531, 95,050 y 41. Las 124 columnas se leen completas y ninguna viene toda nula. Ve también las 20 tablas de Bronze y las 22 de Silver.
